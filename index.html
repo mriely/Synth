@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bağlama Synth — Microtonal Saz Sequencer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a1419;
+    --bg-panel: #11202a;
+    --bg-raised: #182d39;
+    --border: #234050;
+    --border-strong: #355668;
+    --ink: #ede4cf;
+    --ink-dim: #a89a7c;
+    --ink-muted: #6b7d88;
+    --brass: #d4a356;
+    --brass-bright: #f0c372;
+    --amber: #e8a04a;
+    --terracotta: #c76e4e;
+    --teal: #4d9b8d;
+    --segah: #f4b860;
+    --tonic: #d6553e;
+    --shadow: 0 1px 0 rgba(255,255,255,0.04), 0 8px 24px rgba(0,0,0,0.4);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+  body {
+    background-image: 
+      radial-gradient(ellipse at top left, rgba(212, 163, 86, 0.04), transparent 50%),
+      radial-gradient(ellipse at bottom right, rgba(199, 110, 78, 0.05), transparent 60%);
+    padding: 32px 24px 80px;
+  }
+  .container { max-width: 1200px; margin: 0 auto; }
+  
+  header {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 24px;
+    margin-bottom: 32px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 500;
+    font-size: 38px;
+    letter-spacing: 0.01em;
+    color: var(--brass-bright);
+    line-height: 1;
+  }
+  h1 em {
+    font-style: italic;
+    color: var(--ink);
+    font-weight: 400;
+  }
+  .subtitle {
+    font-size: 11px;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+  }
+  
+  .panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+  }
+  .panel-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 16px;
+    color: var(--brass);
+    margin-bottom: 14px;
+    border-bottom: 1px dotted var(--border);
+    padding-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .panel-title .meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-style: normal;
+    font-size: 10px;
+    color: var(--ink-muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+  
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    align-items: end;
+  }
+  .control { display: flex; flex-direction: column; gap: 6px; }
+  .control label {
+    font-size: 10px;
+    color: var(--ink-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+  }
+  select, input[type=number] {
+    background: var(--bg-raised);
+    border: 1px solid var(--border-strong);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 13px;
+    padding: 8px 10px;
+    border-radius: 3px;
+    transition: border-color 0.15s;
+  }
+  select:focus, input:focus { outline: none; border-color: var(--brass); }
+  select { cursor: pointer; }
+  
+  .transport {
+    display: flex;
+    gap: 8px;
+    align-items: end;
+  }
+  button {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    padding: 8px 14px;
+    border-radius: 3px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-raised);
+    color: var(--ink);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  button:hover { border-color: var(--brass); color: var(--brass-bright); }
+  button.primary {
+    background: var(--brass);
+    border-color: var(--brass);
+    color: var(--bg);
+  }
+  button.primary:hover { background: var(--brass-bright); border-color: var(--brass-bright); color: var(--bg); }
+  button.danger:hover { border-color: var(--terracotta); color: var(--terracotta); }
+  
+  .segah-control {
+    background: rgba(244, 184, 96, 0.06);
+    border: 1px dashed rgba(244, 184, 96, 0.3);
+    border-radius: 3px;
+    padding: 12px 14px;
+    margin-top: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .segah-control.hidden { display: none; }
+  .segah-control .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .segah-control .label {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    color: var(--segah);
+    font-size: 15px;
+  }
+  .segah-control .value {
+    font-size: 11px;
+    color: var(--ink-dim);
+    letter-spacing: 0.08em;
+  }
+  .segah-control .value strong {
+    color: var(--brass-bright);
+    font-weight: 500;
+  }
+  input[type=range] {
+    width: 100%;
+    accent-color: var(--segah);
+    cursor: pointer;
+  }
+  .segah-anchors {
+    display: flex;
+    justify-content: space-between;
+    font-size: 9.5px;
+    color: var(--ink-muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-top: -2px;
+  }
+  
+  /* Fretboard */
+  #fretboard-wrap { overflow-x: auto; }
+  #fretboard-svg { 
+    display: block; 
+    margin: 0 auto;
+    user-select: none;
+  }
+  .note-circle { cursor: pointer; transition: filter 0.1s; }
+  .note-circle:hover { filter: brightness(1.35) drop-shadow(0 0 6px rgba(244, 184, 96, 0.6)); }
+  .note-circle:active { filter: brightness(1.6); }
+  .segah-marker { cursor: pointer; }
+  
+  /* Sequencer */
+  #sequencer-wrap { overflow-x: auto; }
+  #sequencer {
+    display: grid;
+    gap: 2px;
+    border: 1px solid var(--border);
+    background: var(--border);
+    padding: 1px;
+    min-width: min-content;
+  }
+  .seq-row {
+    display: grid;
+    gap: 2px;
+    background: var(--bg-panel);
+  }
+  .seq-label {
+    background: var(--bg-raised);
+    padding: 0 10px;
+    display: flex;
+    align-items: center;
+    font-size: 10.5px;
+    color: var(--ink-dim);
+    letter-spacing: 0.08em;
+    min-width: 76px;
+    border-right: 1px solid var(--border);
+  }
+  .seq-label.tonic { color: var(--tonic); font-weight: 500; }
+  .seq-label.segah { color: var(--segah); font-style: italic; font-family: 'Cormorant Garamond', serif; font-size: 14px; }
+  .seq-cell {
+    width: 26px;
+    height: 26px;
+    background: var(--bg-raised);
+    cursor: pointer;
+    transition: background 0.05s;
+    position: relative;
+  }
+  .seq-cell:hover { background: #1f3a48; }
+  .seq-cell.beat { background: #142935; }
+  .seq-cell.beat:hover { background: #1f3a48; }
+  .seq-cell.measure-start { border-left: 1px solid var(--border-strong); }
+  .seq-cell.active { 
+    background: var(--brass);
+  }
+  .seq-cell.active.segah-row { background: var(--segah); }
+  .seq-cell.active.tonic-row { background: var(--tonic); }
+  .seq-cell.active:hover { background: var(--brass-bright); }
+  .seq-cell.playing { 
+    box-shadow: inset 0 0 0 2px var(--brass-bright);
+  }
+  .seq-cell.playhead {
+    box-shadow: inset 0 0 0 2px rgba(244, 184, 96, 0.6);
+  }
+  
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 16px;
+    font-size: 10.5px;
+    color: var(--ink-dim);
+    letter-spacing: 0.06em;
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .legend-dot { width: 11px; height: 11px; border-radius: 50%; }
+  
+  .footer-note {
+    margin-top: 32px;
+    font-size: 11px;
+    color: var(--ink-muted);
+    line-height: 1.6;
+    border-top: 1px dotted var(--border);
+    padding-top: 16px;
+  }
+  .footer-note em {
+    font-family: 'Cormorant Garamond', serif;
+    color: var(--brass);
+    font-size: 13px;
+  }
+  
+  ::-webkit-scrollbar { height: 8px; width: 8px; }
+  ::-webkit-scrollbar-track { background: var(--bg-panel); }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--brass); }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>Bağlama Synth <em>—</em> <span style="color:var(--ink)">Microtonal Saz Sequencer</span></h1>
+    <div class="subtitle">Kara düzen · Bağlama düzeni · Hüseyni · Uşşak · Hicaz</div>
+  </header>
+
+  <!-- Controls -->
+  <div class="panel">
+    <div class="panel-title">Tuning &amp; Scale <span class="meta">configure</span></div>
+    <div class="controls">
+      <div class="control">
+        <label>Tuning</label>
+        <select id="tuning"></select>
+      </div>
+      <div class="control">
+        <label>Scale / Makam</label>
+        <select id="scale"></select>
+      </div>
+      <div class="control">
+        <label>BPM</label>
+        <input type="number" id="bpm" value="92" min="40" max="240">
+      </div>
+      <div class="control">
+        <label>Measures</label>
+        <input type="number" id="measures" value="2" min="1" max="4">
+      </div>
+      <div class="transport">
+        <button id="play" class="primary">▶ Play</button>
+        <button id="stop">■ Stop</button>
+        <button id="reset" class="danger">Reset</button>
+      </div>
+    </div>
+
+    <div id="segah-control" class="segah-control">
+      <div class="row">
+        <span class="label">Segah perde — neutral 2nd</span>
+        <span class="value">
+          <strong id="segah-cents">150</strong>¢ above tonic ·
+          <strong id="segah-flat">50</strong>¢ flat of major 2nd
+        </span>
+      </div>
+      <input type="range" id="segah" min="100" max="200" value="150" step="1">
+      <div class="segah-anchors">
+        <span>fret 1 (minor 2nd)</span>
+        <span>true halfway · default ●</span>
+        <span>fret 2 (major 2nd)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fretboard -->
+  <div class="panel">
+    <div class="panel-title">
+      Fretboard — click any note to play
+      <span class="meta" id="fb-tuning-display">—</span>
+    </div>
+    <div id="fretboard-wrap">
+      <svg id="fretboard-svg" viewBox="0 0 1100 320" width="100%" style="max-width:1100px"></svg>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><span class="legend-dot" style="background:var(--tonic)"></span>Tonic</div>
+      <div class="legend-item"><span class="legend-dot" style="background:var(--brass)"></span>Scale tone</div>
+      <div class="legend-item"><span class="legend-dot" style="background:var(--segah)"></span>Segah (microtonal · slidable)</div>
+      <div class="legend-item"><span class="legend-dot" style="background:#2a3a45;border:1px solid #4a5a65"></span>Off-scale</div>
+    </div>
+  </div>
+
+  <!-- Sequencer -->
+  <div class="panel">
+    <div class="panel-title">
+      Sequencer — click cells to compose
+      <span class="meta" id="seq-info">—</span>
+    </div>
+    <div id="sequencer-wrap">
+      <div id="sequencer"></div>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    <em>How it works.</em> Frequencies are computed in cents from the tonic of each scale, so the segah note slides smoothly between fret 1 and fret 2 — drag the slider while playing to hear the difference between Western minor (200¢) and traditional Hüseyni (~150¢). Tap a fret circle to preview a note. The sequencer rows show two octaves of the active scale; clicked cells trigger notes through a simple plucked-string Web Audio synth.
+  </div>
+
+</div>
+
+<script>
+// ============================================================
+// CONSTANTS
+// ============================================================
+
+const NOTE_FREQS = {
+  'A3': 220.00, 'Ab3': 207.65, 'A4': 440.00, 'Ab4': 415.30,
+  'D4': 293.66, 'Db4': 277.18, 'E4': 329.63, 'Eb4': 311.13,
+  'G4': 392.00, 'Gb4': 369.99
+};
+
+const TUNINGS = {
+  'kara_ab': {
+    label: 'Kara düzen Ab (Ab–Db–Gb · low→high)',
+    short: 'Ab–Db–Gb',
+    tonic: 'Ab',
+    courses: [
+      { name: 'Bottom (lowest)', pitch: 'Ab3', freq: 207.65 },
+      { name: 'Middle',          pitch: 'Db4', freq: 277.18 },
+      { name: 'Top (highest)',   pitch: 'Gb4', freq: 369.99 }
+    ]
+  },
+  'kara_a': {
+    label: 'Kara düzen A (A–D–G · low→high)',
+    short: 'A–D–G',
+    tonic: 'A',
+    courses: [
+      { name: 'Bottom (lowest)', pitch: 'A3',  freq: 220.00 },
+      { name: 'Middle',          pitch: 'D4',  freq: 293.66 },
+      { name: 'Top (highest)',   pitch: 'G4',  freq: 392.00 }
+    ]
+  },
+  'baglama_ab': {
+    label: 'Bağlama düzeni Ab (Db–Ab–Eb · bot→top, Ab is lowest)',
+    short: 'Db·Ab·Eb',
+    tonic: 'Ab',
+    courses: [
+      { name: 'Bottom',          pitch: 'Db4', freq: 277.18 },
+      { name: 'Middle (lowest)', pitch: 'Ab3', freq: 207.65 },
+      { name: 'Top (highest)',   pitch: 'Eb4', freq: 311.13 }
+    ]
+  },
+  'baglama_a': {
+    label: 'Bağlama düzeni A (D–A–E · bot→top, A is lowest)',
+    short: 'D·A·E',
+    tonic: 'A',
+    courses: [
+      { name: 'Bottom',          pitch: 'D4',  freq: 293.66 },
+      { name: 'Middle (lowest)', pitch: 'A3',  freq: 220.00 },
+      { name: 'Top (highest)',   pitch: 'E4',  freq: 329.63 }
+    ]
+  }
+};
+
+// Scale intervals in semitones from tonic. 'segah' = slider value.
+const SCALES = {
+  'huseyni':  { label: 'Hüseyni (microtonal)',     intervals: [0, 'segah', 3, 5, 7, 8, 10],  hasSegah: true },
+  'ussak':    { label: 'Uşşak (microtonal)',       intervals: [0, 'segah', 3, 5, 7, 8, 10],  hasSegah: true },
+  'minor':    { label: 'Natural minor (Aeolian)',  intervals: [0, 2, 3, 5, 7, 8, 10],        hasSegah: false },
+  'kurdi':    { label: 'Kürdi (Phrygian)',         intervals: [0, 1, 3, 5, 7, 8, 10],        hasSegah: false },
+  'hicaz':    { label: 'Hicaz',                    intervals: [0, 1, 4, 5, 7, 8, 10],        hasSegah: false }
+};
+
+const SCALE_DEGREE_LABELS = ['1', '2', '♭3', '4', '5', '♭6', '♭7'];
+const SCALE_DEGREE_LABELS_HICAZ = ['1', '♭2', '3', '4', '5', '♭6', '♭7'];
+const SCALE_DEGREE_LABELS_KURDI = ['1', '♭2', '♭3', '4', '5', '♭6', '♭7'];
+const SCALE_DEGREE_LABELS_HUS  = ['1', 'segah', '♭3', '4', '5', '♭6', '♭7'];
+
+// ============================================================
+// STATE
+// ============================================================
+
+let state = {
+  tuningKey: 'kara_ab',
+  scaleKey: 'huseyni',
+  segahCents: 150,
+  bpm: 92,
+  measures: 2,
+  stepsPerMeasure: 16,
+  cells: {},        // { "row,col": true }
+  isPlaying: false,
+  currentStep: -1,
+  playInterval: null
+};
+
+// ============================================================
+// AUDIO
+// ============================================================
+
+let audioCtx = null;
+let masterGain = null;
+
+function ensureAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = 0.7;
+    masterGain.connect(audioCtx.destination);
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+// Pluck-style synth: two slightly detuned oscillators through a low-pass filter
+// with a sharp attack and exponential decay. Gives a saz-like resonance.
+function playFreq(freq, dur = 0.55, when = 0) {
+  ensureAudio();
+  const t0 = audioCtx.currentTime + when;
+
+  const osc1 = audioCtx.createOscillator();
+  const osc2 = audioCtx.createOscillator();
+  const osc3 = audioCtx.createOscillator(); // octave for brightness
+  osc1.type = 'sawtooth';
+  osc2.type = 'triangle';
+  osc3.type = 'triangle';
+  osc1.frequency.value = freq;
+  osc2.frequency.value = freq * 1.004;  // slight detune
+  osc3.frequency.value = freq * 2;      // octave above
+
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.Q.value = 2.5;
+  filter.frequency.setValueAtTime(freq * 9, t0);
+  filter.frequency.exponentialRampToValueAtTime(freq * 1.8, t0 + dur);
+
+  const gain = audioCtx.createGain();
+  gain.gain.setValueAtTime(0, t0);
+  gain.gain.linearRampToValueAtTime(0.18, t0 + 0.004);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+
+  const oct = audioCtx.createGain();
+  oct.gain.value = 0.08;
+
+  osc1.connect(filter);
+  osc2.connect(filter);
+  osc3.connect(oct).connect(filter);
+  filter.connect(gain);
+  gain.connect(masterGain);
+
+  osc1.start(t0); osc2.start(t0); osc3.start(t0);
+  osc1.stop(t0 + dur); osc2.stop(t0 + dur); osc3.stop(t0 + dur);
+}
+
+// ============================================================
+// HELPERS
+// ============================================================
+
+function getInterval(intervalSpec) {
+  // 'segah' = slider in cents, return semitones
+  if (intervalSpec === 'segah') return state.segahCents / 100;
+  return intervalSpec;
+}
+
+function getScaleNotes() {
+  const scale = SCALES[state.scaleKey];
+  return scale.intervals.map(getInterval);
+}
+
+function getDegreeLabels() {
+  if (state.scaleKey === 'huseyni' || state.scaleKey === 'ussak') return SCALE_DEGREE_LABELS_HUS;
+  if (state.scaleKey === 'hicaz') return SCALE_DEGREE_LABELS_HICAZ;
+  if (state.scaleKey === 'kurdi') return SCALE_DEGREE_LABELS_KURDI;
+  return SCALE_DEGREE_LABELS;
+}
+
+function tonicFreq() {
+  // Use the lowest-pitch course as tonic frequency reference
+  const courses = TUNINGS[state.tuningKey].courses;
+  return Math.min(...courses.map(c => c.freq));
+}
+
+// Compute pitch positions per course relative to its open frequency.
+// Returns array of { fretIndex, semitonesFromOpen, freq } for the chromatic frets 0..12,
+// plus we'll add the segah marker separately.
+function chromaticOnCourse(courseFreq) {
+  const out = [];
+  for (let i = 0; i <= 12; i++) {
+    out.push({
+      fret: i,
+      semis: i,
+      freq: courseFreq * Math.pow(2, i / 12)
+    });
+  }
+  return out;
+}
+
+// Given a target frequency, find where it sits on a course as a fret-position fraction
+// (using rule of 18: pos = 1 - 1/2^(semis/12), normalized to fret-12).
+function semisToFretPos(semis) {
+  // semis is the semitones above the open string (0 = nut, 12 = octave)
+  return semis;
+}
+
+// ============================================================
+// FRETBOARD RENDER
+// ============================================================
+
+const FB = {
+  width: 1080,
+  height: 300,
+  marginLeft: 110,
+  marginRight: 30,
+  marginTop: 30,
+  marginBottom: 50,
+  courseY: [80, 150, 220], // top, middle, bottom (visual)
+  // Real fretboard: pos as fraction of scale length: 1 - 1/2^(n/12)
+  // We'll show frets 0 through 12.
+};
+
+function fretFraction(semis) {
+  return 1 - 1 / Math.pow(2, semis / 12);
+}
+
+function semisToX(semis) {
+  // Map 0..12 to marginLeft..(width - marginRight) using rule-of-18 spacing
+  const totalLen = FB.width - FB.marginLeft - FB.marginRight;
+  // The "scale length" needs to extend slightly past fret 12 visually
+  const scaleLen = totalLen / fretFraction(13);
+  return FB.marginLeft + scaleLen * fretFraction(semis);
+}
+
+function renderFretboard() {
+  const svg = document.getElementById('fretboard-svg');
+  const tuning = TUNINGS[state.tuningKey];
+  const scale = SCALES[state.scaleKey];
+  const scaleSemis = getScaleNotes(); // [0, segahValue, 3, 5, ...]
+  const tonicSemis = scaleSemis[0]; // always 0
+
+  document.getElementById('fb-tuning-display').textContent = tuning.short;
+
+  // Find which course holds the tonic at fret 0 (lowest pitch course)
+  const tFreq = tonicFreq();
+  
+  let svgContent = '';
+
+  // Course lines and labels
+  tuning.courses.forEach((course, i) => {
+    // courses are listed bottom→middle→top; map to visual positions where bottom is at the visual bottom (y=220)
+    // visual order: top=index 2 (y=80), middle=index 1 (y=150), bottom=index 0 (y=220)
+    const y = FB.courseY[2 - i];
+    const isLowest = course.freq === tFreq;
+    
+    // String line
+    svgContent += `<line x1="${FB.marginLeft}" y1="${y}" x2="${FB.width - FB.marginRight}" y2="${y}" stroke="#3a5260" stroke-width="${i === 0 ? 2 : 1.4}" />`;
+    
+    // Course label
+    svgContent += `<text x="${FB.marginLeft - 10}" y="${y - 10}" text-anchor="end" fill="#a89a7c" font-family="JetBrains Mono" font-size="10" letter-spacing="0.1em">${course.pitch}</text>`;
+    svgContent += `<text x="${FB.marginLeft - 10}" y="${y + 4}" text-anchor="end" fill="#6b7d88" font-family="JetBrains Mono" font-size="9" letter-spacing="0.08em">${course.name.replace(' (lowest)', '').replace(' (highest)', '')}</text>`;
+    if (isLowest) {
+      svgContent += `<text x="${FB.marginLeft - 10}" y="${y + 16}" text-anchor="end" fill="#d6553e" font-family="JetBrains Mono" font-size="9" font-weight="500" letter-spacing="0.08em">▲ tonic</text>`;
+    }
+  });
+
+  // Nut
+  svgContent += `<line x1="${FB.marginLeft}" y1="${FB.courseY[0] - 15}" x2="${FB.marginLeft}" y2="${FB.courseY[2] + 15}" stroke="#d4a356" stroke-width="3" />`;
+
+  // Frets 1-12
+  for (let i = 1; i <= 12; i++) {
+    const x = semisToX(i);
+    svgContent += `<line x1="${x}" y1="${FB.courseY[0] - 12}" x2="${x}" y2="${FB.courseY[2] + 12}" stroke="#3a5260" stroke-width="${i === 12 ? 1.5 : 0.8}" opacity="${i === 12 ? 0.9 : 0.55}" />`;
+    svgContent += `<text x="${x}" y="${FB.courseY[2] + 38}" text-anchor="middle" fill="#6b7d88" font-family="JetBrains Mono" font-size="10">${i}</text>`;
+  }
+  svgContent += `<text x="${FB.marginLeft}" y="${FB.courseY[2] + 38}" text-anchor="middle" fill="#6b7d88" font-family="JetBrains Mono" font-size="10">0</text>`;
+
+  // Place note circles for each course
+  tuning.courses.forEach((course, i) => {
+    const y = FB.courseY[2 - i];
+    
+    // For each fret 0..12 + segah, decide if it's in scale and render
+    // Build a list of "logical" pitches to potentially show on this course
+    // We compare each chromatic fret's semitones-from-tonic to the scale degrees
+    
+    const courseSemisAboveTonic = 12 * Math.log2(course.freq / tFreq); // could be 0, 5, 7, etc.
+    
+    for (let fret = 0; fret <= 12; fret++) {
+      const semisFromTonic = (fret + courseSemisAboveTonic);
+      const semisInOctave = ((semisFromTonic % 12) + 12) % 12;
+      
+      // Find matching scale degree (allow small floating tolerance for segah)
+      let scaleIdx = -1;
+      let isSegah = false;
+      for (let j = 0; j < scaleSemis.length; j++) {
+        if (Math.abs(semisInOctave - scaleSemis[j]) < 0.001) {
+          scaleIdx = j;
+          if (scale.intervals[j] === 'segah') isSegah = true;
+          break;
+        }
+      }
+      
+      const isTonic = semisInOctave < 0.001 || Math.abs(semisInOctave - 0) < 0.001;
+      const x = semisToX(fret);
+      const inScale = scaleIdx >= 0;
+      
+      let fillColor, strokeColor, textColor;
+      if (isTonic) {
+        fillColor = 'var(--tonic)'; strokeColor = '#8a2d20'; textColor = '#fff';
+      } else if (inScale) {
+        fillColor = 'var(--brass)'; strokeColor = '#8c6926'; textColor = '#1a1407';
+      } else {
+        fillColor = '#2a3a45'; strokeColor = '#3a4a55'; textColor = '#6b7d88';
+      }
+      
+      const noteName = noteNameAt(course.freq, fret, tuning.tonic);
+      
+      svgContent += `<g class="note-circle" data-freq="${course.freq * Math.pow(2, fret/12)}" data-x="${x}" data-y="${y}">`;
+      svgContent += `<circle cx="${x}" cy="${y}" r="11" fill="${fillColor}" stroke="${strokeColor}" stroke-width="0.5" />`;
+      svgContent += `<text x="${x}" y="${y + 3}" text-anchor="middle" fill="${textColor}" font-family="JetBrains Mono" font-size="9" font-weight="500" pointer-events="none">${noteName}</text>`;
+      svgContent += `</g>`;
+    }
+    
+    // Now render the segah marker on this course (if scale has segah)
+    if (scale.hasSegah) {
+      // Segah is at (scaleSemis[1]) semitones above tonic.
+      // On this course, that means at (scaleSemis[1] - courseSemisAboveTonic) semitones above the open course
+      // Or, if course's tonic-octave is higher, the segah might be at + 12.
+      const segahRelative = scaleSemis[1]; // in semitones above tonic
+      
+      // Find segah positions (in fret semitones from open) that fall within 0..12
+      const candidates = [];
+      for (let octave = -2; octave <= 2; octave++) {
+        const fretPos = segahRelative + 12 * octave - courseSemisAboveTonic;
+        if (fretPos >= 0 && fretPos <= 12) candidates.push(fretPos);
+      }
+      
+      candidates.forEach(fretPos => {
+        const x = semisToX(fretPos);
+        const segahFreq = course.freq * Math.pow(2, fretPos / 12);
+        svgContent += `<g class="note-circle segah-marker" data-freq="${segahFreq}" data-x="${x}" data-y="${y}">`;
+        // Diamond shape to distinguish segah
+        svgContent += `<polygon points="${x},${y-12} ${x+10},${y} ${x},${y+12} ${x-10},${y}" fill="var(--segah)" stroke="#8a5c1a" stroke-width="0.5" />`;
+        svgContent += `<text x="${x}" y="${y + 3}" text-anchor="middle" fill="#3a2606" font-family="Cormorant Garamond" font-style="italic" font-size="11" font-weight="600" pointer-events="none">s</text>`;
+        svgContent += `</g>`;
+      });
+    }
+  });
+
+  svg.innerHTML = svgContent;
+
+  // Wire up clicks to play
+  svg.querySelectorAll('.note-circle').forEach(g => {
+    g.addEventListener('click', () => {
+      const freq = parseFloat(g.dataset.freq);
+      playFreq(freq, 0.7);
+      // Brief flash animation
+      const circle = g.querySelector('circle, polygon');
+      if (circle) {
+        const orig = circle.getAttribute('fill');
+        circle.setAttribute('fill', '#f0c372');
+        setTimeout(() => circle.setAttribute('fill', orig), 200);
+      }
+    });
+  });
+}
+
+function noteNameAt(openFreq, fret, tonicLetter) {
+  // Build chromatic names. Use flats for flat-tonic tunings.
+  const useFlats = tonicLetter.includes('b') || tonicLetter === 'F' || tonicLetter === 'Bb' || tonicLetter === 'Eb' || tonicLetter === 'Ab' || tonicLetter === 'Db' || tonicLetter === 'Gb';
+  const NAMES_FLAT  = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+  const NAMES_SHARP = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  const names = useFlats ? NAMES_FLAT : NAMES_SHARP;
+  
+  // Figure out the chromatic index of the open note
+  const openName = freqToNoteName(openFreq);
+  const openLetter = openName.replace(/[0-9]/g, '');
+  let baseIdx = NAMES_FLAT.indexOf(openLetter);
+  if (baseIdx === -1) baseIdx = NAMES_SHARP.indexOf(openLetter);
+  if (baseIdx === -1) baseIdx = 0;
+  return names[(baseIdx + fret) % 12];
+}
+
+function freqToNoteName(freq) {
+  // Find closest note name from NOTE_FREQS
+  let best = '?', diff = Infinity;
+  for (const [name, f] of Object.entries(NOTE_FREQS)) {
+    const d = Math.abs(Math.log2(f / freq));
+    if (d < diff) { diff = d; best = name; }
+  }
+  return best;
+}
+
+// ============================================================
+// SEQUENCER
+// ============================================================
+
+function buildSequencer() {
+  const seq = document.getElementById('sequencer');
+  const totalSteps = state.measures * state.stepsPerMeasure;
+  const scaleSemis = getScaleNotes();
+  const labels = getDegreeLabels();
+  
+  // Two octaves: low octave at the bottom, high at the top
+  // We'll display high octave first (top of grid), then low.
+  const rows = [];
+  for (let oct = 1; oct >= 0; oct--) {
+    for (let i = scaleSemis.length - 1; i >= 0; i--) {
+      const semis = scaleSemis[i] + 12 * oct;
+      rows.push({
+        semis: semis,
+        degree: labels[i],
+        intervalSpec: SCALES[state.scaleKey].intervals[i],
+        octave: oct
+      });
+    }
+  }
+  
+  seq.style.gridTemplateColumns = '1fr';
+  seq.innerHTML = '';
+  
+  rows.forEach((row, rowIdx) => {
+    const rowDiv = document.createElement('div');
+    rowDiv.className = 'seq-row';
+    rowDiv.style.gridTemplateColumns = `auto repeat(${totalSteps}, 26px)`;
+    
+    const labelDiv = document.createElement('div');
+    labelDiv.className = 'seq-label';
+    if (row.intervalSpec === 'segah') labelDiv.classList.add('segah');
+    if (row.intervalSpec === 0) labelDiv.classList.add('tonic');
+    labelDiv.textContent = `${row.degree} · oct ${row.octave + 1}`;
+    rowDiv.appendChild(labelDiv);
+    
+    for (let step = 0; step < totalSteps; step++) {
+      const cell = document.createElement('div');
+      cell.className = 'seq-cell';
+      if (step % 4 === 0) cell.classList.add('beat');
+      if (step % state.stepsPerMeasure === 0 && step > 0) cell.classList.add('measure-start');
+      cell.dataset.row = rowIdx;
+      cell.dataset.step = step;
+      cell.dataset.semis = row.semis;
+      cell.dataset.intervalSpec = row.intervalSpec;
+      
+      const key = `${rowIdx},${step}`;
+      if (state.cells[key]) {
+        cell.classList.add('active');
+        if (row.intervalSpec === 'segah') cell.classList.add('segah-row');
+        if (row.intervalSpec === 0) cell.classList.add('tonic-row');
+      }
+      
+      cell.addEventListener('click', () => {
+        toggleCell(rowIdx, step, row.semis, row.intervalSpec);
+      });
+      rowDiv.appendChild(cell);
+    }
+    
+    seq.appendChild(rowDiv);
+  });
+  
+  document.getElementById('seq-info').textContent = 
+    `${state.measures} meas · ${totalSteps} steps · ${state.bpm} BPM`;
+}
+
+function toggleCell(rowIdx, step, semis, intervalSpec) {
+  const key = `${rowIdx},${step}`;
+  if (state.cells[key]) {
+    delete state.cells[key];
+  } else {
+    state.cells[key] = { semis, intervalSpec };
+    // Play preview
+    const f = tonicFreq() * Math.pow(2, getActualSemis(semis, intervalSpec) / 12);
+    playFreq(f, 0.4);
+  }
+  buildSequencer();
+}
+
+function getActualSemis(storedSemis, intervalSpec) {
+  // If interval spec is 'segah', recompute using current segah cents
+  if (intervalSpec === 'segah') {
+    // The original octave matters: storedSemis is the segah in some octave
+    // We can recover octave by rounding down to nearest 12
+    const octave = Math.floor(storedSemis / 12);
+    return state.segahCents / 100 + octave * 12;
+  }
+  return storedSemis;
+}
+
+// ============================================================
+// PLAYBACK
+// ============================================================
+
+function play() {
+  if (state.isPlaying) return;
+  ensureAudio();
+  state.isPlaying = true;
+  state.currentStep = -1;
+  document.getElementById('play').textContent = '▮▮ Pause';
+  document.getElementById('play').classList.remove('primary');
+  
+  const stepDuration = 60 / state.bpm / 4 * 1000; // 16th notes in ms
+  const totalSteps = state.measures * state.stepsPerMeasure;
+  
+  function tick() {
+    state.currentStep = (state.currentStep + 1) % totalSteps;
+    
+    // Update playhead visual
+    document.querySelectorAll('.seq-cell.playhead').forEach(c => c.classList.remove('playhead'));
+    document.querySelectorAll(`.seq-cell[data-step="${state.currentStep}"]`).forEach(c => c.classList.add('playhead'));
+    
+    // Play any active notes at this step
+    Object.entries(state.cells).forEach(([key, val]) => {
+      const [row, step] = key.split(',').map(Number);
+      if (step === state.currentStep) {
+        const semis = getActualSemis(val.semis, val.intervalSpec);
+        const f = tonicFreq() * Math.pow(2, semis / 12);
+        playFreq(f, 0.5);
+      }
+    });
+  }
+  
+  tick();
+  state.playInterval = setInterval(tick, stepDuration);
+}
+
+function stop() {
+  state.isPlaying = false;
+  if (state.playInterval) clearInterval(state.playInterval);
+  state.playInterval = null;
+  state.currentStep = -1;
+  document.querySelectorAll('.seq-cell.playhead').forEach(c => c.classList.remove('playhead'));
+  document.getElementById('play').textContent = '▶ Play';
+  document.getElementById('play').classList.add('primary');
+}
+
+function reset() {
+  stop();
+  state.cells = {};
+  buildSequencer();
+}
+
+// ============================================================
+// SETUP
+// ============================================================
+
+function loadDemo() {
+  // A simple Hüseyni-flavored line in the lower octave
+  // Rows are top-to-bottom: oct1[♭7,♭6,5,4,♭3,segah,1] then oct0[♭7,♭6,5,4,♭3,segah,1]
+  // For 7 scale degrees * 2 octaves = 14 rows. Lower-octave tonic (1) is at row 13.
+  const scaleSemis = getScaleNotes();
+  const scale = SCALES[state.scaleKey];
+  
+  // Helper: row for (degree, octave) where degree 0=tonic..6=♭7
+  function rowFor(degreeIdx, octaveIdx) {
+    // Display order: oct=1 first (rows 0-6, reversed), then oct=0 (rows 7-13, reversed)
+    // For oct 1: rows[0..6] hold scale[6..0]
+    // For oct 0: rows[7..13] hold scale[6..0]
+    const base = octaveIdx === 1 ? 0 : 7;
+    return base + (6 - degreeIdx);
+  }
+  
+  // Simple melody: 1 - segah - ♭3 - 4 - 5 - 4 - ♭3 - segah - 1 (a Hüseyni descent and ascent feel)
+  const melody = [
+    [0, 0, 0], [1, 0, 2], [2, 0, 4], [3, 0, 6],
+    [4, 0, 8], [3, 0, 10], [2, 0, 12], [1, 0, 14],
+    [0, 0, 16], [2, 0, 18], [4, 0, 20], [5, 0, 22],
+    [4, 0, 24], [2, 0, 26], [1, 0, 28], [0, 0, 30],
+  ];
+  
+  state.cells = {};
+  melody.forEach(([deg, oct, step]) => {
+    if (step >= state.measures * state.stepsPerMeasure) return;
+    const r = rowFor(deg, oct);
+    const semis = scaleSemis[deg] + 12 * oct;
+    const intervalSpec = scale.intervals[deg];
+    state.cells[`${r},${step}`] = { semis, intervalSpec };
+  });
+}
+
+function populateSelects() {
+  const tuningSel = document.getElementById('tuning');
+  Object.entries(TUNINGS).forEach(([k, v]) => {
+    const o = document.createElement('option');
+    o.value = k; o.textContent = v.label;
+    tuningSel.appendChild(o);
+  });
+  tuningSel.value = state.tuningKey;
+  
+  const scaleSel = document.getElementById('scale');
+  Object.entries(SCALES).forEach(([k, v]) => {
+    const o = document.createElement('option');
+    o.value = k; o.textContent = v.label;
+    scaleSel.appendChild(o);
+  });
+  scaleSel.value = state.scaleKey;
+}
+
+function updateSegahVisibility() {
+  const ctrl = document.getElementById('segah-control');
+  if (SCALES[state.scaleKey].hasSegah) ctrl.classList.remove('hidden');
+  else ctrl.classList.add('hidden');
+}
+
+function updateSegahReadout() {
+  document.getElementById('segah-cents').textContent = state.segahCents;
+  document.getElementById('segah-flat').textContent = 200 - state.segahCents;
+}
+
+function wireEvents() {
+  document.getElementById('tuning').addEventListener('change', (e) => {
+    state.tuningKey = e.target.value;
+    renderFretboard();
+  });
+  document.getElementById('scale').addEventListener('change', (e) => {
+    state.scaleKey = e.target.value;
+    state.cells = {};
+    updateSegahVisibility();
+    renderFretboard();
+    buildSequencer();
+  });
+  document.getElementById('segah').addEventListener('input', (e) => {
+    state.segahCents = parseInt(e.target.value);
+    updateSegahReadout();
+    renderFretboard();
+    // Don't rebuild sequencer (preserves cell state); freq uses live segah cents
+  });
+  document.getElementById('bpm').addEventListener('input', (e) => {
+    state.bpm = parseInt(e.target.value) || 92;
+    document.getElementById('seq-info').textContent = 
+      `${state.measures} meas · ${state.measures * state.stepsPerMeasure} steps · ${state.bpm} BPM`;
+    if (state.isPlaying) { stop(); play(); }
+  });
+  document.getElementById('measures').addEventListener('input', (e) => {
+    const m = Math.max(1, Math.min(4, parseInt(e.target.value) || 2));
+    state.measures = m;
+    e.target.value = m;
+    // Strip cells beyond new range
+    const max = m * state.stepsPerMeasure;
+    Object.keys(state.cells).forEach(k => {
+      const [, step] = k.split(',').map(Number);
+      if (step >= max) delete state.cells[k];
+    });
+    buildSequencer();
+  });
+  document.getElementById('play').addEventListener('click', () => {
+    if (state.isPlaying) stop();
+    else play();
+  });
+  document.getElementById('stop').addEventListener('click', stop);
+  document.getElementById('reset').addEventListener('click', reset);
+}
+
+function init() {
+  populateSelects();
+  updateSegahVisibility();
+  updateSegahReadout();
+  wireEvents();
+  loadDemo();
+  renderFretboard();
+  buildSequencer();
+}
+
+init();
+</script>
+</body>
+</html>
